@@ -410,6 +410,10 @@ func (a AppService) createSyncAppStoreMetaTask(sharedCtx **appSyncContext) func(
 			t.LogFailedWithErr(i18n.GetMsgByKey("PersistAppDetails"), err)
 			return err
 		}
+		if err = ctx.settingService.Update(global.AppStoreCompatibilitySettingKey, global.AppStoreCompatibilityVersion); err != nil {
+			t.LogFailedWithErr(i18n.GetMsgByKey("PersistAppDetails"), err)
+			return err
+		}
 
 		global.LOG.Infof("[AppStore] Appstore meta sync completed")
 		return nil

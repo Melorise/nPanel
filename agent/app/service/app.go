@@ -845,6 +845,8 @@ func (a AppService) GetAppUpdate() (*response.AppUpdateRes, error) {
 	if err != nil {
 		return nil, err
 	}
+	storedCompatibility, err := settingRepo.GetValueByKey(global.AppStoreCompatibilitySettingKey)
+	compatibilityChanged := err != nil || storedCompatibility != global.AppStoreCompatibilityVersion
 	if setting.AppStoreSyncStatus == constant.StatusSyncing {
 		res.IsSyncing = true
 		return res, nil
@@ -852,21 +854,23 @@ func (a AppService) GetAppUpdate() (*response.AppUpdateRes, error) {
 
 	appStoreLastModified, _ := strconv.Atoi(setting.AppStoreLastModified)
 	res.AppStoreLastModified = appStoreLastModified
-	if setting.AppStoreLastModified == "" || lastModified != appStoreLastModified {
+	if !compatibilityChanged && (setting.AppStoreLastModified == "" || lastModified != appStoreLastModified) {
 		res.CanUpdate = true
 		return res, err
 	}
-	apps, _ := appRepo.GetBy(appRepo.WithResource(constant.AppResourceRemote))
-	for _, app := range apps {
-		if app.Icon == "" {
-			res.CanUpdate = true
-			return res, err
-		}
-		if appicon.IsIconFile(app.Icon) {
-			fileName, _ := appicon.ParseIconField(app.Icon)
-			if fileName == "" || !appicon.IconFileExists(fileName) {
+	if !compatibilityChanged {
+		apps, _ := appRepo.GetBy(appRepo.WithResource(constant.AppResourceRemote))
+		for _, app := range apps {
+			if app.Icon == "" {
 				res.CanUpdate = true
 				return res, err
+			}
+			if appicon.IsIconFile(app.Icon) {
+				fileName, _ := appicon.ParseIconField(app.Icon)
+				if fileName == "" || !appicon.IconFileExists(fileName) {
+					res.CanUpdate = true
+					return res, err
+				}
 			}
 		}
 	}
@@ -880,6 +884,7 @@ func (a AppService) GetAppUpdate() (*response.AppUpdateRes, error) {
 		return nil, buserr.New("ErrVersionTooLow")
 	}
 	res.AppList = list
+	res.CanUpdate = compatibilityChanged
 	return res, nil
 }
 
