@@ -51,6 +51,18 @@ const settingRouter = {
                     },
                 },
                 {
+                    path: 'account',
+                    name: 'Account',
+                    component: () => import('@/views/setting/account/index.vue'),
+                    hidden: true,
+                    meta: {
+                        parent: 'menu.settings',
+                        title: 'setting.user',
+                        activeMenu: '/settings',
+                        adminOnly: true,
+                    },
+                },
+                {
                     path: 'alert',
                     name: 'Alert',
                     component: () => import('@/views/setting/alert/index.vue'),
