@@ -36,6 +36,7 @@ async function getColoredFavicon(url: string, color: string) {
     const res = await fetch(url);
     let svgText = await res.text();
     svgText = svgText.replace(/fill=(["'])(.*?)\1/g, `fill="${color}"`);
+    svgText = svgText.replaceAll('currentColor', color);
     return `data:image/svg+xml,${encodeURIComponent(svgText)}`;
 }
 
@@ -46,7 +47,7 @@ export async function initFavicon() {
     const isPro = globalStore.isXpackOrEE;
     const themeColor = globalStore.themeConfig.primary;
     const customFaviconUrl = `/api/v2/images/favicon?t=${Date.now()}`;
-    const fallbackSvg = isPro ? await getColoredFavicon(faviconUrl, themeColor) : '/public/favicon.png';
+    const fallbackSvg = await getColoredFavicon(faviconUrl, isPro ? themeColor : '#005eeb');
     const setLink = (href: string) => {
         let link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
         if (!link) {
