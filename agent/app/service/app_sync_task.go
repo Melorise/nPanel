@@ -24,17 +24,17 @@ import (
 )
 
 type appSyncContext struct {
-	task           *task.Task
-	httpClient     http.Client
-	baseRemoteUrl  string
-	systemVersion  string
-	appsMap        map[string]model.App
-	settingService ISettingService
-	list           *dto.AppList
-	oldAppIds      []uint
-	appTags        []*model.AppTag
-	skipMetaSync   bool
-	pendingIcons   map[string]string
+	task                 *task.Task
+	httpClient           http.Client
+	baseRemoteUrl        string
+	compatibilityVersion string
+	appsMap              map[string]model.App
+	settingService       ISettingService
+	list                 *dto.AppList
+	oldAppIds            []uint
+	appTags              []*model.AppTag
+	skipMetaSync         bool
+	pendingIcons         map[string]string
 }
 
 func (a AppService) createSyncAppStoreTask(sharedCtx **appSyncContext) func(t *task.Task) error {
@@ -74,21 +74,15 @@ func (a AppService) createSyncAppStoreTask(sharedCtx **appSyncContext) func(t *t
 			global.LOG.Warnf("[AppStore] failed to update sync status to syncing: %v", err)
 		}
 
-		setting, err := settingService.GetSettingInfo()
-		if err != nil {
-			t.LogFailedWithErr("GetSettingInfo", err)
-			return err
-		}
-
 		ctx := &appSyncContext{
-			task:           t,
-			httpClient:     http.Client{Timeout: time.Duration(constant.TimeOut20s) * time.Second, Transport: xpack.MultiNodeProvider.LoadRequestTransport()},
-			baseRemoteUrl:  fmt.Sprintf("%s/%s/1panel", global.AppRepoURL(), global.CONF.Base.Mode),
-			systemVersion:  setting.SystemVersion,
-			settingService: settingService,
-			list:           list,
-			appTags:        make([]*model.AppTag, 0),
-			pendingIcons:   make(map[string]string),
+			task:                 t,
+			httpClient:           http.Client{Timeout: time.Duration(constant.TimeOut20s) * time.Second, Transport: xpack.MultiNodeProvider.LoadRequestTransport()},
+			baseRemoteUrl:        fmt.Sprintf("%s/%s/1panel", global.AppRepoURL(), global.CONF.Base.Mode),
+			compatibilityVersion: global.AppStoreCompatibilityVersion,
+			settingService:       settingService,
+			list:                 list,
+			appTags:              make([]*model.AppTag, 0),
+			pendingIcons:         make(map[string]string),
 		}
 
 		if err = SyncTags(list.Extra); err != nil {
@@ -107,7 +101,7 @@ func (a AppService) createSyncAppStoreTask(sharedCtx **appSyncContext) func(t *t
 			ctx.oldAppIds = append(ctx.oldAppIds, old.ID)
 		}
 
-		ctx.appsMap, ctx.pendingIcons = getApps(oldApps, list.Apps, setting.SystemVersion, t)
+		ctx.appsMap, ctx.pendingIcons = getApps(oldApps, list.Apps, global.AppStoreCompatibilityVersion, t)
 
 		var addCount, updateCount, deleteCount int
 		if err = ctx.classifyAndPersistAppsWithStats(&addCount, &updateCount, &deleteCount); err != nil {
@@ -184,7 +178,7 @@ func (c *appSyncContext) processOneApp(item appWorkItem) appWorkResult {
 		var appForm dto.AppForm
 		_ = json.Unmarshal(paramByte, &appForm)
 
-		if appForm.SupportVersion > 0 && common.CompareVersion(strconv.FormatFloat(appForm.SupportVersion, 'f', -1, 64), c.systemVersion) {
+		if appForm.SupportVersion > 0 && common.CompareVersion(strconv.FormatFloat(appForm.SupportVersion, 'f', -1, 64), c.compatibilityVersion) {
 			delete(detailsMap, version)
 			continue
 		}
