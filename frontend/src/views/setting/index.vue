@@ -21,6 +21,10 @@ const buttons = computed<RouterButton[]>(() => {
                       label: i18n.global.t('setting.panel'),
                       path: '/settings/panel',
                   },
+                  {
+                      label: i18n.global.t('setting.user'),
+                      path: '/settings/account',
+                  },
               ]
             : []),
         ...(globalStore.hasPermission('alert_view')
