@@ -5,7 +5,7 @@
 }:
 
 let
-  version = "0.1.0-pre";
+  version = "2.0.0";
 
   frontend = buildNpmPackage {
     pname = "npanel-frontend";
