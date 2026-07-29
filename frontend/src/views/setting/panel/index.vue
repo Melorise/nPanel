@@ -107,16 +107,6 @@
                                 <span class="input-help">{{ $t('setting.systemIPHelper') }}</span>
                             </el-form-item>
 
-                            <el-form-item :label="$t('setting.proxy')" prop="proxyShow">
-                                <el-input disabled v-model="form.proxyShow">
-                                    <template #append>
-                                        <el-button @click="onChangeProxy" icon="Setting">
-                                            {{ $t('commons.button.set') }}
-                                        </el-button>
-                                    </template>
-                                </el-input>
-                            </el-form-item>
-
                             <el-form-item
                                 v-if="!isEnterprise"
                                 :label="$t('setting.developerMode')"
@@ -155,7 +145,6 @@
 
         <PanelName ref="panelNameRef" @search="search()" />
         <SystemIP ref="systemIPRef" @search="search()" />
-        <Proxy ref="proxyRef" @search="search()" />
         <Timeout ref="timeoutRef" @search="search()" />
         <HideMenu ref="hideMenuRef" @search="search()" />
     </div>
@@ -171,9 +160,7 @@ import { MsgSuccess } from '@/utils/message';
 import Timeout from '@/views/setting/panel/timeout/index.vue';
 import PanelName from '@/views/setting/panel/name/index.vue';
 import SystemIP from '@/views/setting/panel/systemip/index.vue';
-import Proxy from '@/views/setting/panel/proxy/index.vue';
 import HideMenu from '@/views/setting/panel/hidemenu/index.vue';
-import { getXpackProxyDocker } from '@/extensions/xpack';
 import { getXpackSetting, updateXpackSettingByKey } from '@/utils/xpack';
 import { setPrimaryColor } from '@/utils/theme';
 import { codeEditorThemeStorageKey } from '@/utils/code-editor-theme';
@@ -220,15 +207,6 @@ const form = reactive({
     developerMode: '',
     systemIP: '',
 
-    proxyShow: '',
-    proxyUrl: '',
-    proxyType: '',
-    proxyPort: '',
-    proxyUser: '',
-    proxyPasswd: '',
-    proxyPasswdKeep: '',
-    proxyDocker: '',
-
     hideMenu: '',
 });
 
@@ -236,7 +214,6 @@ const show = ref();
 
 const panelNameRef = ref();
 const systemIPRef = ref();
-const proxyRef = ref();
 const timeoutRef = ref();
 const hideMenuRef = ref();
 const watermarkRef = ref();
@@ -278,22 +255,11 @@ const search = async () => {
     form.docSource = res.data.docSource || 'withByRegion';
     form.edition = res.data.edition;
 
-    form.proxyUrl = res.data.proxyUrl;
-    form.proxyType = res.data.proxyType;
-    form.proxyPort = res.data.proxyPort;
-    form.proxyShow = form.proxyUrl ? form.proxyUrl + ':' + form.proxyPort : unset.value;
-    form.proxyUser = res.data.proxyUser;
-    form.proxyPasswd = res.data.proxyPasswd;
-    form.proxyPasswdKeep = res.data.proxyPasswdKeep;
-
     form.developerMode = res.data.developerMode;
     form.hideMenu = res.data.hideMenu;
 
     if (isXpackOrEE.value) {
-        const [xpackRes, proxyDockerRes] = await Promise.all([
-            getXpackSetting(),
-            getXpackProxyDocker().catch(() => null),
-        ]);
+        const xpackRes = await getXpackSetting();
         if (xpackRes) {
             form.theme = xpackRes.data.theme || themeConfig.value.theme || 'light';
             form.themeColor = JSON.parse(xpackRes.data.themeColor || '{"light":"#005eeb","dark":"#F0BE96"}');
@@ -309,7 +275,6 @@ const search = async () => {
                 watermark.value = null;
             }
         }
-        form.proxyDocker = proxyDockerRes?.data?.proxyDocker || '';
     } else {
         themeConfig.value.theme = form.theme;
     }
@@ -324,18 +289,6 @@ const onChangeTimeout = () => {
 const onChangeSystemIP = () => {
     systemIPRef.value.acceptParams({ systemIP: form.systemIP });
 };
-const onChangeProxy = () => {
-    proxyRef.value.acceptParams({
-        url: form.proxyUrl,
-        type: form.proxyType,
-        port: form.proxyPort,
-        user: form.proxyUser,
-        passwd: form.proxyPasswd,
-        passwdKeep: form.proxyPasswdKeep,
-        proxyDocker: form.proxyDocker,
-    });
-};
-
 const onChangeHideMenus = () => {
     hideMenuRef.value.acceptParams({
         hideMenu: form.hideMenu,

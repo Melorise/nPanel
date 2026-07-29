@@ -86,18 +86,6 @@ const settingRouter = {
                         adminOnly: true,
                     },
                 },
-                {
-                    path: 'safe',
-                    name: 'Safe',
-                    component: () => import('@/views/setting/safe/index.vue'),
-                    hidden: true,
-                    meta: {
-                        parent: 'menu.settings',
-                        title: 'setting.safe',
-                        activeMenu: '/settings',
-                        adminOnly: true,
-                    },
-                },
             ],
         },
     ],

@@ -2,7 +2,6 @@
     <div>
         <el-card v-if="isExist && !isActive && !prop.isHide" class="mask-prompt">
             <span>{{ $t('container.serviceUnavailable') }}</span>
-            <el-button type="primary" link class="bt" @click="goSetting">【 {{ $t('container.setting') }} 】</el-button>
             <span>{{ $t('container.startIn') }}</span>
         </el-card>
         <NoSuchService v-if="!isExist" name="Docker" />
@@ -13,7 +12,6 @@
 import { onMounted, ref } from 'vue';
 import { loadDockerStatus } from '@/api/modules/container';
 import NoSuchService from '@/components/layout-content/no-such-service.vue';
-import { routerToName } from '@/utils/router';
 
 const prop = defineProps({
     isHide: Boolean,
@@ -39,10 +37,6 @@ const loadStatus = async () => {
             em('update:is-active', false);
             em('update:is-exist', false);
         });
-};
-
-const goSetting = async () => {
-    routerToName('ContainerSetting');
 };
 
 onMounted(() => {

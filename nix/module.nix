@@ -34,62 +34,58 @@ let
     password_file=${lib.escapeShellArg (if cfg.initialPasswordFile == null then "" else cfg.initialPasswordFile)}
 
     install -d -m 0750 "$state_dir"
-    if [ -s "$control_file" ]; then
-      # Older nPanel generations created this file without the mandatory
-      # upstream security-entrance setting. Repair that state in place while
-      # keeping all user-owned panel data and credentials untouched.
-      if ! grep -q '^ORIGINAL_ENTRANCE=' "$control_file"; then
-        entrance="$(set +o pipefail; tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)"
-        if [ "''${#entrance}" -ne 16 ]; then
-          echo "nPanel: failed to generate an initial security entrance" >&2
+    if [ ! -s "$control_file" ]; then
+      if [ -n "$password_file" ]; then
+        password="$(cat "$password_file")"
+        if [ -z "$password" ]; then
+          echo "nPanel: initialPasswordFile is empty" >&2
           exit 1
         fi
-        printf '\nORIGINAL_ENTRANCE=%s\n' "$entrance" >> "$control_file"
-        chmod 0600 "$control_file"
-        (umask 077; printf '%s\n' "$entrance" > "$state_dir/initial-entrance")
-        echo "nPanel created a one-time security entrance in $state_dir/initial-entrance" >&2
+      else
+        # `head` deliberately closes the random stream after 32 bytes. Do not
+        # let that expected SIGPIPE be promoted by the script-wide pipefail.
+        password="$(set +o pipefail; tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32)"
+        if [ "''${#password}" -ne 32 ]; then
+          echo "nPanel: failed to generate an initial password" >&2
+          exit 1
+        fi
+        (umask 077; printf '%s\n' "$password" > "$state_dir/initial-password")
+        echo "nPanel created a one-time bootstrap password in $state_dir/initial-password" >&2
       fi
-      exit 0
-    fi
 
-    if [ -n "$password_file" ]; then
-      password="$(cat "$password_file")"
-      if [ -z "$password" ]; then
-        echo "nPanel: initialPasswordFile is empty" >&2
-        exit 1
-      fi
-    else
-      # `head` deliberately closes the random stream after 32 bytes. Do not
-      # let that expected SIGPIPE be promoted by the script-wide pipefail.
-      password="$(set +o pipefail; tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32)"
-      if [ "''${#password}" -ne 32 ]; then
-        echo "nPanel: failed to generate an initial password" >&2
-        exit 1
-      fi
-      (umask 077; printf '%s\n' "$password" > "$state_dir/initial-password")
-      echo "nPanel created a one-time bootstrap password in $state_dir/initial-password" >&2
-    fi
-
-    entrance="$(set +o pipefail; tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)"
-    if [ "''${#entrance}" -ne 16 ]; then
-      echo "nPanel: failed to generate an initial security entrance" >&2
-      exit 1
-    fi
-    (umask 077; printf '%s\n' "$entrance" > "$state_dir/initial-entrance")
-    echo "nPanel created a one-time security entrance in $state_dir/initial-entrance" >&2
-
-    umask 077
-    cat > "$control_file" <<EOF
+      umask 077
+      cat > "$control_file" <<EOF
 BASE_DIR=/var/lib/npanel
 ORIGINAL_PORT=${toString cfg.port}
 ORIGINAL_VERSION=${cfg.package.version or "unknown"}
 ORIGINAL_USERNAME=${cfg.initialUser}
 ORIGINAL_PASSWORD=$password
-ORIGINAL_ENTRANCE=$entrance
+ORIGINAL_ENTRANCE=${cfg.securityEntrance}
 LANGUAGE=${cfg.language}
 PANEL_EDITION=cn
 EOF
-    chmod 0600 "$control_file"
+    fi
+
+    # These are declarative NixOS settings. They must be rewritten on every
+    # start so a panel-side database edit cannot survive the next activation.
+    update_control_value() {
+      key="$1"
+      value="$2"
+      tmp="$(mktemp "$state_dir/.npanel.conf.XXXXXX")"
+      if grep -q "^$key=" "$control_file"; then
+        sed "s|^$key=.*|$key=$value|" "$control_file" > "$tmp"
+      else
+        cat "$control_file" > "$tmp"
+        printf '%s=%s\n' "$key" "$value" >> "$tmp"
+      fi
+      chmod 0600 "$tmp"
+      mv "$tmp" "$control_file"
+    }
+
+    update_control_value ORIGINAL_PORT ${lib.escapeShellArg (toString cfg.port)}
+    update_control_value ORIGINAL_ENTRANCE ${lib.escapeShellArg cfg.securityEntrance}
+    update_control_value MANAGED_PORT ${lib.escapeShellArg (toString cfg.port)}
+    update_control_value MANAGED_ENTRANCE ${lib.escapeShellArg cfg.securityEntrance}
   '';
 
   commonServiceConfig = {
@@ -126,7 +122,7 @@ in
     package = mkOption {
       type = types.package;
       default = packageForSystem;
-      defaultText = lib.literalExpression "inputs.npanel.packages.\${pkgs.system}.default";
+      defaultText = lib.literalExpression "self.packages.\${pkgs.system}.default";
       description = "nPanel core 软件包。agent 与前端从该软件包的 passthru 属性取得。";
     };
 
@@ -145,7 +141,13 @@ in
     port = mkOption {
       type = types.port;
       default = 9999;
-      description = "首次初始化时写入 nPanel 数据库的监听端口；之后请在 nPanel 自身设置中调整。";
+      description = "nPanel Web 服务监听端口。此值由 NixOS 持续接管，不能在面板中修改。";
+    };
+
+    securityEntrance = mkOption {
+      type = types.strMatching "[A-Za-z0-9]{5,116}";
+      example = "npanelAccess";
+      description = "nPanel 安全入口路径后缀（不含斜杠）。此值由 NixOS 持续接管，不能在面板中修改。";
     };
 
     initialUser = mkOption {
@@ -177,6 +179,10 @@ in
       {
         assertion = cfg.stateDir != cfg.runtimeDir;
         message = "services.nPanel.stateDir 与 runtimeDir 必须是不同目录。";
+      }
+      {
+        assertion = cfg.securityEntrance != "";
+        message = "services.nPanel.securityEntrance 是必填项，且必须为 5 到 116 位字母或数字。";
       }
     ];
 

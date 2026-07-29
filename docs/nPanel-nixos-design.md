@@ -18,11 +18,16 @@ nPanel 是独立维护的、源自社区版 1Panel 的 NixOS 单机 Docker 服�
   imports = [ inputs.npanel.nixosModules.default ];
 
   virtualisation.docker.enable = true;
-  services.nPanel.enable = true;
+  services.nPanel = {
+    enable = true;
+    securityEntrance = "npanelAccess";
+  };
 }
 ```
 
-具体选项名和默认状态目录将在打包阶段确定。以上示例不意味着用户需要按任何特定方式重组其配置文件。
+`services.nPanel.port` 与 `services.nPanel.securityEntrance` 是服务访问面的声明式
+配置。它们在每次 core 启动时覆盖 nPanel 内部数据库，面板不提供修改入口。以上示例
+不意味着用户需要按任何特定方式重组其配置文件。
 
 ## 所有权边界
 
@@ -49,7 +54,7 @@ Nix 配置不能替代日常运维。下列功能保留在 nPanel 范围内：
 - Docker、Compose、容器、镜像、网络、卷、镜像仓库、模板与日志；
 - 应用商店、已安装应用、网站、运行时、反向代理、数据库、SSL 与 AI；
 - 仪表盘、主机监控、资源历史、进程查看与进程终止；
-- 用于运维数据与故障处理的 root 级文件操作，并准确将不可变的 NixOS 路径标记为只读；
+- 用于运维数据与故障处理的 root 级文件操作。Nix store 与 `/etc` 生成链接等路径由系统权限拒绝写入；在未知用户 Flake 位置的前提下，面板不能自动识别和保护任意用户配置文件；
 - 本地与远程 SSH 终端、容器终端与数据库终端；
 - systemd 单元状态、journal 查看，以及运行时的启动、停止、重启与重载操作；
 - 备份、恢复、告警与 1Panel 领域内的计划任务。
@@ -195,4 +200,4 @@ NixOS 模块从本项目源码打包 core、agent 和前端，并提供：
 - 独立 Flake、可配置状态目录、运行时目录和 systemd core/agent 服务已实现。
 - 前端与后端已移除持久化系统策略、工具箱、脚本库、快照、多节点和商业入口的可达路由。
 - 保留 Docker、Compose、应用、网站、数据库、备份、文件、终端、监控、进程和日志的运行时运维能力。
-- 核心、agent、前端和 Flake 求值必须在发布前持续执行构建与边界审计；NixOS VM 冒烟测试是发布门槛。
+- 核心、agent、前端和 Flake 求值必须在发布前持续执行构建与边界审计；NixOS VM 冒烟测试是发布门槛，本轮受限修正不执行 VM 测试。

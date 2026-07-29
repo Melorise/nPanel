@@ -32,21 +32,6 @@
         <template #main>
             <div>
                 <MainDiv :heightDiff="mode === 'upgrade' ? 280 : 300">
-                    <el-alert type="info" :closable="false" v-if="mode === 'installed' && !isIntl">
-                        <template #title>
-                            <span class="flx-align-center">
-                                {{ $t('app.installHelper') }}
-                                <el-link
-                                    class="ml-5"
-                                    icon="Position"
-                                    @click="jumpToPath(router, '/containers/setting')"
-                                    type="primary"
-                                >
-                                    {{ $t('firewall.quickJump') }}
-                                </el-link>
-                            </span>
-                        </template>
-                    </el-alert>
                     <div class="update-prompt" v-if="data === null">
                         <span>{{ mode === 'upgrade' ? $t('app.updatePrompt') : $t('app.installPrompt') }}</span>
                         <div>
@@ -164,7 +149,7 @@ import { routerToFileWithPath, routerToNameWithQuery } from '@/utils/router';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { useOperateNodeContext } from '@/composables/useOperateNodeContext';
 
-const { currentNode, isMaster, currentNodeAddr, isIntl } = useGlobalStore();
+const { currentNode, isMaster, currentNodeAddr } = useGlobalStore();
 useOperateNodeContext(currentNode);
 
 const data = ref<any>();

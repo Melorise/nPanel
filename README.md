@@ -17,7 +17,10 @@ nPanel 不编辑、生成、扫描或接管用户的 Flake、`hardware-configura
   imports = [ inputs.npanel.nixosModules.default ];
 
   virtualisation.docker.enable = true;
-  services.nPanel.enable = true;
+  services.nPanel = {
+    enable = true;
+    securityEntrance = "npanelAccess";
+  };
 }
 ```
 
@@ -28,6 +31,8 @@ nPanel 不编辑、生成、扫描或接管用户的 Flake、`hardware-configura
   services.nPanel = {
     stateDir = "/srv/npanel";
     runtimeDir = "/run/npanel";
+    port = 9999;
+    securityEntrance = "npanelAccess";
     initialPasswordFile = "/run/secrets/npanel-initial-password";
   };
 }
@@ -37,9 +42,9 @@ nPanel 不编辑、生成、扫描或接管用户的 Flake、`hardware-configura
 权限写入 `stateDir/initial-password`。账户及密码属于 nPanel 自身的可变状态，
 不写入 Nix 配置或 Nix store。
 
-首次启动会额外生成 16 位随机安全入口并以 `0600` 权限写入
-`stateDir/initial-entrance`。使用 `http://127.0.0.1:<port>/<该文件内容>` 首次访问；
-登录后可在面板安全设置中修改或关闭该入口。
+使用 `http://127.0.0.1:<port>/<securityEntrance>` 访问面板。`port` 与
+`securityEntrance` 是 NixOS 声明配置，在每次 nPanel 启动时同步到内部数据库；面板
+不会提供修改它们的入口。
 
 ## 状态与权限
 

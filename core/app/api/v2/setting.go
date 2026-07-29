@@ -18,6 +18,7 @@ import (
 	"github.com/1Panel-dev/1Panel/core/constant"
 	"github.com/1Panel-dev/1Panel/core/global"
 	"github.com/1Panel-dev/1Panel/core/utils/common"
+	"github.com/1Panel-dev/1Panel/core/utils/ctl_conf"
 	"github.com/gin-gonic/gin"
 )
 
@@ -91,6 +92,10 @@ func (b *BaseApi) UpdateSetting(c *gin.Context) {
 		return
 	}
 	if req.Key == "SecurityEntrance" {
+		if ctl_conf.LoadWithoutPanic("MANAGED_ENTRANCE") != "" {
+			helper.ErrorWithDetail(c, http.StatusForbidden, "ErrInvalidParams", errors.New("SecurityEntrance is managed by NixOS"))
+			return
+		}
 		if !checkEntrancePattern(req.Value) {
 			helper.ErrorWithDetail(c, http.StatusBadRequest, "ErrInvalidParams", buserr.WithName("ErrEntranceFormat", req.Value))
 			return
@@ -330,6 +335,11 @@ func (b *BaseApi) UpdateBindInfo(c *gin.Context) {
 // @Router /core/settings/port/update [post]
 // @x-panel-log {"bodyKeys":["serverPort"],"paramKeys":[],"BeforeFunctions":[],"formatZH":"修改系统端口 => [serverPort]","formatEN":"update system port => [serverPort]"}
 func (b *BaseApi) UpdatePort(c *gin.Context) {
+	if ctl_conf.LoadWithoutPanic("MANAGED_PORT") != "" {
+		helper.ErrorWithDetail(c, http.StatusForbidden, "ErrInvalidParams", errors.New("ServerPort is managed by NixOS"))
+		return
+	}
+
 	var req dto.PortUpdate
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return

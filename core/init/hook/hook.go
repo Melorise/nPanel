@@ -27,9 +27,28 @@ func Init() {
 	}
 
 	handleUserInfo(global.CONF.Base.ChangeUserInfo, settingRepo)
+	applyManagedSettings(settingRepo)
 
 	generateKey()
 	initDockerConf()
+}
+
+// applyManagedSettings makes values declared by the NixOS module authoritative
+// over the panel's mutable settings database on every core startup.
+func applyManagedSettings(settingRepo repo.ISettingRepo) {
+	if port := ctl_conf.LoadWithoutPanic("MANAGED_PORT"); port != "" {
+		if err := settingRepo.Update("ServerPort", port); err != nil {
+			global.LOG.Fatalf("apply managed panel port failed, err: %v", err)
+		}
+		global.CONF.Conn.Port = port
+	}
+
+	if entrance := ctl_conf.LoadWithoutPanic("MANAGED_ENTRANCE"); entrance != "" {
+		if err := settingRepo.Update("SecurityEntrance", entrance); err != nil {
+			global.LOG.Fatalf("apply managed security entrance failed, err: %v", err)
+		}
+		global.CONF.Conn.Entrance = entrance
+	}
 }
 
 func handleUserInfo(tags string, settingRepo repo.ISettingRepo) {

@@ -129,18 +129,6 @@ const containerRouter = {
                         permission: 'container_view',
                     },
                 },
-                {
-                    path: 'setting',
-                    name: 'ContainerSetting',
-                    component: () => import('@/views/container/setting/index.vue'),
-                    hidden: true,
-                    meta: {
-                        activeMenu: '/containers',
-                        parent: 'menu.container',
-                        title: 'container.setting',
-                        permission: 'container_view',
-                    },
-                },
             ],
         },
     ],

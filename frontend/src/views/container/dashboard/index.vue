@@ -172,35 +172,14 @@
                     </el-descriptions>
                 </template>
             </CardWithHeader>
-            <CardWithHeader :header="$t('container.setting')" class="card-interval">
-                <template #body>
-                    <el-descriptions :column="1" border>
-                        <el-descriptions-item label-width="200" :label="$t('container.sockPath')">
-                            {{ countItem.sockPath }}
-                        </el-descriptions-item>
-                        <el-descriptions-item :label="$t('container.mirrors')">
-                            <div v-for="item in countItem.mirrors" :key="item" :value="item" :label="item">
-                                <div class="mt-1">
-                                    <el-tag>{{ item }}</el-tag>
-                                </div>
-                            </div>
-                        </el-descriptions-item>
-                    </el-descriptions>
-                    <el-button class="mt-2" type="primary" link @click="routerToName('ContainerSetting')">
-                        <el-icon class="mr-1"><Position /></el-icon>
-                        {{ $t('container.goSetting') }}
-                    </el-button>
-                </template>
-            </CardWithHeader>
         </div>
         <TaskLog ref="taskLogRef" width="70%" @close="loadUsage" />
     </div>
 </template>
 
 <script lang="ts" setup>
-import { containerItemStats, containerPrune, loadContainerStatus, loadDaemonJson } from '@/api/modules/container';
+import { containerItemStats, containerPrune, loadContainerStatus } from '@/api/modules/container';
 import DockerStatus from '@/views/container/docker-status/index.vue';
-import { getAgentSettingInfo } from '@/api/modules/setting';
 import { computeSize2 } from '@/utils/size';
 import { newUUID } from '@/utils/id';
 import TaskLog from '@/components/log/task/index.vue';
@@ -239,9 +218,6 @@ const countItem = reactive({
     volumeReclaimable: 0,
     buildCacheUsage: 0,
     buildCacheReclaimable: 0,
-
-    mirrors: [],
-    sockPath: '',
 });
 
 const search = () => {
@@ -250,7 +226,6 @@ const search = () => {
     }
     loadContainerCount();
     loadUsage();
-    loadContainerSetting();
 };
 
 const loadContainerCount = async () => {
@@ -289,14 +264,6 @@ const loadUsage = async () => {
         .finally(() => {
             usageLoading.value = false;
         });
-};
-
-const loadContainerSetting = async () => {
-    const res = await loadDaemonJson();
-    countItem.mirrors = res.data.registryMirrors || [];
-
-    const settingRes = await getAgentSettingInfo();
-    countItem.sockPath = settingRes.data.dockerSockPath || 'unix:///var/run/docker.sock';
 };
 
 const onClean = async (type: string, withAll: boolean) => {

@@ -43,9 +43,5 @@ const buttons = [
         label: i18n.global.t('container.composeTemplate', 2),
         path: '/containers/template',
     },
-    {
-        label: i18n.global.t('container.setting', 2),
-        path: '/containers/setting',
-    },
 ];
 </script>

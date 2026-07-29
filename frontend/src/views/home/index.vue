@@ -13,15 +13,6 @@
             <template #title>
                 <span class="flx-align-center">
                     <span>{{ $t('home.entranceHelper') }}</span>
-                    <el-link
-                        style="font-size: 12px; margin-left: 5px"
-                        icon="Position"
-                        v-if="isAdmin"
-                        @click="jumpToPath(router, '/settings/safe')"
-                        type="primary"
-                    >
-                        {{ $t('firewall.quickJump') }}
-                    </el-link>
                 </span>
             </template>
         </el-alert>
