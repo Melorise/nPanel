@@ -14,6 +14,7 @@ let
     pkgs.docker-compose
     pkgs.findutils
     pkgs.gnugrep
+    pkgs.gnused
     pkgs.gnutar
     pkgs.gzip
     pkgs.iproute2
