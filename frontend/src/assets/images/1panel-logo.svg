@@ -1,0 +1,5 @@
+<svg width="120" height="33" viewBox="0 0 120 33" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+  <path d="M16.5 1 30 8.8v15.6L16.5 32 3 24.4V8.8L16.5 1Zm0 3.2-10.7 6.2v12.4l10.7 6.2 10.7-6.2V10.4L16.5 4.2Z"/>
+  <path d="m11 12.4 5.5-3.2 5.5 3.2v6.4l-5.5 3.2-5.5-3.2v-6.4Zm5.5-.1-2.7 1.5v3.6l2.7 1.5 2.7-1.5v-3.6l-2.7-1.5Z"/>
+  <text x="38" y="23" font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="0">nPanel</text>
+</svg>
