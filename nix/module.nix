@@ -89,8 +89,10 @@ EOF
 
     update_control_value ORIGINAL_PORT ${lib.escapeShellArg (toString cfg.port)}
     update_control_value ORIGINAL_ENTRANCE ${lib.escapeShellArg cfg.securityEntrance}
+    update_control_value ORIGINAL_VERSION ${lib.escapeShellArg (cfg.package.version or "unknown")}
     update_control_value MANAGED_PORT ${lib.escapeShellArg (toString cfg.port)}
     update_control_value MANAGED_ENTRANCE ${lib.escapeShellArg cfg.securityEntrance}
+    update_control_value MANAGED_VERSION ${lib.escapeShellArg (cfg.package.version or "unknown")}
   '';
 
   commonServiceConfig = {

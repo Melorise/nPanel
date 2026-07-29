@@ -36,6 +36,13 @@ func Init() {
 // applyManagedSettings makes values declared by the NixOS module authoritative
 // over the panel's mutable settings database on every core startup.
 func applyManagedSettings(settingRepo repo.ISettingRepo) {
+	if version := ctl_conf.LoadWithoutPanic("MANAGED_VERSION"); version != "" {
+		if err := settingRepo.Update("SystemVersion", version); err != nil {
+			global.LOG.Fatalf("apply managed panel version failed, err: %v", err)
+		}
+		global.CONF.Base.Version = version
+	}
+
 	if port := ctl_conf.LoadWithoutPanic("MANAGED_PORT"); port != "" {
 		if err := settingRepo.Update("ServerPort", port); err != nil {
 			global.LOG.Fatalf("apply managed panel port failed, err: %v", err)
