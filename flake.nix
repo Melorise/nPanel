@@ -2,7 +2,7 @@
   description = "nPanel - NixOS 上的单机 Docker 服务器运维面板";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
   };
 
   outputs = { self, nixpkgs, ... }:
